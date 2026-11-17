@@ -47,8 +47,11 @@ InventoryItem              A single product. SKU, stock, price, name and thresho
                            can hold it for its whole update.
 
 AdvancedInventoryManager   Owns the SKU -> InventoryItem hash map behind a global
-                           lock, plus the audit log. Provides search, edit, sale,
-                           restock, auto-reorder, merge sort and report generation.
+                           lock, and the audit log behind a second, separate lock
+                           (several callers append to it while already holding the
+                           global lock, and a plain Lock isn't reentrant). Provides
+                           search, edit, sale, restock, auto-reorder, merge sort and
+                           report generation.
 
 InventoryApp (tk.Tk)       Three-panel layout: registration and stock-operation
                            forms on the left, inventory table and audit log on the
@@ -57,7 +60,7 @@ InventoryApp (tk.Tk)       Three-panel layout: registration and stock-operation
 
 ### On thread safety
 
-Locking is built in at both levels — per-item locks for field mutation, a manager-level lock for the hash map itself — so the engine is safe to drive from multiple worker threads. The GUI currently exercises it single-threaded; the locking exists so the model can be reused under concurrency without changes.
+Locking is built in at three levels — per-item locks for field mutation, a manager-level lock for the hash map itself, and a separate lock for the audit log — so the engine is safe to drive from multiple worker threads. The audit log gets its own lock rather than sharing the manager-level one: several methods log while already holding that lock, and `threading.Lock` is not reentrant, so sharing one would deadlock. The GUI currently exercises it single-threaded; the locking exists so the model can be reused under concurrency without changes.
 
 ## Running it
 
