@@ -106,10 +106,11 @@ The engine is decoupled from the GUI, so it is tested without a display:
 python -m unittest discover -s tests -t . -v
 ```
 
-44 tests cover the property validators (including that construction itself
+45 tests cover the property validators (including that construction itself
 rejects a blank ID or name, or a negative stock, price or threshold), stock
 arithmetic and its non-negative guard, `O(1)` lookup, merge sort across all
-four keys and its stability on tied keys, the reorder policy, manual
+four keys and its stability on tied keys, the reorder policy, that a sale
+rejects a non-positive quantity instead of silently inflating stock, manual
 restocking (including its audit entry and quantity validation), the audit
 trail, and the locking — including a concurrency test asserting that 8
 threads doing 100 increments each land on exactly 800, a regression test

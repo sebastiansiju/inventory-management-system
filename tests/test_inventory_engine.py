@@ -240,8 +240,21 @@ class SaleAndReorderTests(unittest.TestCase):
 
     def test_reorder_uses_bulk_quantity_for_small_thresholds(self):
         self.manager.add_item(make_item("A", stock=5, threshold=5))
-        self.manager.record_sale("A", 0)
-        self.assertEqual(self.manager.get_item("A").stock, 5 + BULK_REORDER_QUANTITY)
+        item = self.manager.get_item("A")
+        self.manager.auto_reorder(item)
+        self.assertEqual(item.stock, 5 + BULK_REORDER_QUANTITY)
+
+    def test_sale_rejects_non_positive_quantity(self):
+        """Regression: record_sale passed quantity straight to adjust_stock as
+        a negative delta with no validation, so a non-positive (zero or
+        negative) quantity would either silently no-op or, worse, increase
+        stock while still being logged as a SALE."""
+        self.manager.add_item(make_item("A", stock=10, threshold=3))
+        with self.assertRaises(ValueError):
+            self.manager.record_sale("A", 0)
+        with self.assertRaises(ValueError):
+            self.manager.record_sale("A", -5)
+        self.assertEqual(self.manager.get_item("A").stock, 10)
 
     def test_repeated_sales_never_leave_the_item_flagged(self):
         self.manager.add_item(make_item("A", stock=60, threshold=55))

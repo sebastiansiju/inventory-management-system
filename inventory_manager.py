@@ -273,7 +273,14 @@ class AdvancedInventoryManager:
         the threshold. Returns whether this call's auto-reorder actually
         placed an order (not merely whether the item looked low after the
         sale) -- a sale that loses the race to another concurrent reorder on
-        the same item reports False, matching the single audit-log entry."""
+        the same item reports False, matching the single audit-log entry.
+
+        Raises ValueError for a non-positive quantity: without this guard a
+        negative quantity would pass straight through adjust_stock as a
+        positive delta, silently increasing stock while logging it as a
+        SALE."""
+        if quantity <= 0:
+            raise ValueError("Sale quantity must be greater than zero.")
         item = self.get_item(item_id) # Uses Searching Algorithm
 
         new_stock = item.adjust_stock(-quantity) # Uses Stock Update Algorithm
