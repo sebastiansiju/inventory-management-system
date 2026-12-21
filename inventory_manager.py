@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 from datetime import datetime
-from typing import Dict, List, Optional, TypeVar
+from typing import Dict, List, Optional, Protocol, TypeVar
 
 try:
     import tkinter as tk
@@ -164,7 +164,18 @@ class _ReportRow:
         self.item = item
 
 
-_SortRow = TypeVar("_SortRow")
+class _SortableRow(Protocol):
+    """Structural shape merge_sort_inventory's comparisons rely on: an
+    InventoryItem and a _ReportRow both satisfy this without either
+    needing to inherit from it."""
+
+    item_id: str
+    name: str
+    stock: int
+    price: float
+
+
+_SortRow = TypeVar("_SortRow", bound=_SortableRow)
 
 
 class AdvancedInventoryManager:
